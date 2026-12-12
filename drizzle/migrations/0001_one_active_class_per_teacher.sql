@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX one_active_class_per_teacher ON public.classroom_sessions(teacher_id) WHERE status='active'; CREATE INDEX participant_session ON public.student_participants(session_id);

@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797093059962,
+      "tag": "0000_class_pulse_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797093607473,
+      "tag": "0001_one_active_class_per_teacher",
+      "breakpoints": true
+    }
+  ]
+}

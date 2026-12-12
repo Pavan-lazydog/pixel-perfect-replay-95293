@@ -1,3 +1,7 @@
+import { AuthSessionProvider } from "@lovable.dev/lovable-auth-js";
+import { createServerFn } from "@tanstack/react-start";
+import { lovable } from "@/integrations/lovable-client";
+import { Toaster } from "sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -12,6 +16,13 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+
+const getClientSessionFn = createServerFn({ method: "GET" }).handler(async () => {
+  const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
+  const { lovable: server } = await import("@/integrations/lovable.server");
+  setResponseHeader("Cache-Control", "private, no-store");
+  return server.auth.getClientSession({ request: getRequest() });
+});
 
 function NotFoundComponent() {
   return (
@@ -74,6 +85,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  headers: () => ({ "Cache-Control": "private, no-store" }),
+  beforeLoad: async () => ({ session: await getClientSessionFn().catch(() => null) }),
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -81,16 +94,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "CLASS PULSE" },
+      { name: "description", content: "Feedback Without Fear of Judgement." },
+      { name: "author", content: "CLASS PULSE" },
+      { property: "og:title", content: "CLASS PULSE" },
+      { property: "og:description", content: "Feedback Without Fear of Judgement." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;650;700;750;800&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -124,7 +140,10 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <AuthSessionProvider client={lovable.auth} session={Route.useRouteContext().session}>
+        <Outlet />
+        <Toaster theme="dark" richColors position="bottom-right" />
+      </AuthSessionProvider>
     </QueryClientProvider>
   );
 }

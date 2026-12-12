@@ -1,23 +1,42 @@
 import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { TeacherDashboard } from "@/components/teacher-dashboard";
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "CLASS PULSE — Live Classroom Dashboard" },
+      {
+        name: "description",
+        content:
+          "Anonymous classroom feedback, live understanding statistics and interactive quizzes. Feedback Without Fear of Judgement.",
+      },
+      { property: "og:title", content: "CLASS PULSE — Live Classroom Dashboard" },
+      {
+        property: "og:description",
+        content: "A voice for every student. Real-time anonymous classroom feedback and quizzes.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { error?: string; error_description?: string } => ({
+    error: typeof search["error"] === "string" ? search["error"] : "",
+    error_description:
+      typeof search["error_description"] === "string" ? search["error_description"] : "",
+  }),
   component: Index,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
+  const search = Route.useSearch();
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <>
+      {search.error && (
+        <div role="alert" className="error-text px-6">
+          Sign-in did not complete. {search.error_description} Please try signing in again.
+        </div>
+      )}
+      <TeacherDashboard />
+    </>
   );
 }

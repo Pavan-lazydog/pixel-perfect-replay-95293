@@ -1,0 +1,872 @@
+import { useEffect, useState } from "react";
+import { Link, useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Activity,
+  LayoutDashboard,
+  FileText,
+  GraduationCap,
+  ShieldCheck,
+  Users,
+  MessageSquare,
+  Clock3,
+  Play,
+  Square,
+  Copy,
+  ArrowUpRight,
+  ChevronRight,
+  Download,
+  LogOut,
+  Settings2,
+  Plus,
+  Radio,
+  CircleHelp,
+  Check,
+  BookOpen,
+  Bell,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { lovable } from "@/integrations/lovable-client";
+import { supabase } from "@/integrations/supabase/client";
+import { getDashboard, startClass, controlClass } from "@/lib/class-pulse.functions";
+import {
+  feedbackLabels,
+  responseColors,
+  percentage,
+  unanswered,
+  type Report,
+  type Question,
+} from "@/lib/class-pulse";
+import { downloadReport } from "@/lib/report-pdf";
+import { Brand, Modal, responseIcons } from "./pulse-shared";
+export function TeacherDashboard() {
+  const { data: auth } = lovable.auth.useSession();
+  const router = useRouter();
+  const qc = useQueryClient();
+  const get = useServerFn(getDashboard),
+    start = useServerFn(startClass),
+    control = useServerFn(controlClass);
+  const [view, setView] = useState("dashboard");
+  const [modal, setModal] = useState<"start" | "question" | "end" | "help" | null>(null);
+  const [title, setTitle] = useState("");
+  const [question, setQuestion] = useState("");
+  const [options, setOptions] = useState(["", "", "", ""]);
+  const [correct, setCorrect] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const query = useQuery({
+    queryKey: ["dashboard", auth?.user.id ?? "signed-out"],
+    queryFn: () => get(),
+    enabled: !!auth,
+    refetchInterval: 15000,
+  });
+  const current = query.data?.sessions.find((s) => s.status === "active");
+  const questions = query.data?.questions ?? [];
+  const q = questions.at(-1);
+  const reports = query.data?.reports ?? [];
+  const counts = current?.feedback ?? [0, 0, 0, 0];
+  const total = counts.reduce((a, b) => a + b, 0);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (!auth || !current) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void qc.invalidateQueries({ queryKey: ["dashboard"] }), 100);
+    };
+    const channel = supabase
+      .channel(`class-${current.id}-${crypto.randomUUID()}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "classroom_sessions",
+          filter: `id=eq.${current.id}`,
+        },
+        refresh,
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "quiz_questions",
+          filter: `session_id=eq.${current.id}`,
+        },
+        refresh,
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "quiz_questions",
+          filter: `session_id=eq.${current.id}`,
+        },
+        refresh,
+      )
+      .subscribe();
+    return () => {
+      clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [auth, current?.id, qc]);
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true);
+    try {
+      await fn();
+      await qc.invalidateQueries({ queryKey: ["dashboard"] });
+      setModal(null);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  function action(a: "understanding" | "quiz" | "open" | "closed" | "revealed" | "end") {
+    if (current) void run(() => control({ data: { session: current.id, action: a } }));
+  }
+  const elapsed = current
+    ? Math.max(0, Math.floor((now - new Date(current.created_at).getTime()) / 60000))
+    : 0;
+  const name = auth?.user.name ?? auth?.user.email ?? "Teacher";
+  return (
+    <div className="app-layout">
+      <aside className="sidebar">
+        <div>
+          <Brand />
+          <p className="sidebar-caption">Feedback without fear.</p>
+        </div>
+        <nav>
+          <div className="nav-label">WORKSPACE</div>
+          <Button
+            variant="ghost"
+            className={`nav-item ${view === "dashboard" ? "active" : ""}`}
+            onClick={() => setView("dashboard")}
+          >
+            <LayoutDashboard size={18} />
+            Live dashboard
+          </Button>
+          <Button
+            variant="ghost"
+            className={`nav-item ${view === "reports" ? "active" : ""}`}
+            onClick={() => setView("reports")}
+          >
+            <FileText size={18} />
+            Session reports<span className="ml-auto text-xs">{reports.length}</span>
+          </Button>
+          <Button variant="ghost" className="nav-item" asChild>
+            <Link to="/join">
+              <GraduationCap size={18} />
+              Student view
+              <ArrowUpRight className="ml-auto" />
+            </Link>
+          </Button>
+        </nav>
+        <div className="sidebar-bottom">
+          <Button variant="ghost" className="nav-item" onClick={() => setModal("help")}>
+            <CircleHelp size={18} />
+            Help & information
+          </Button>
+          <div className="privacy-note">
+            <ShieldCheck size={18} className="text-green mb-2" />
+            <strong className="text-foreground">Anonymous by design.</strong>
+            <br />
+            Every voice matters.
+            <br />
+            No names. No judgement.
+          </div>
+        </div>
+      </aside>
+      <div className="min-w-0">
+        <header className="topbar">
+          <div className="topbar-title">
+            Workspace <span className="mx-2 text-muted-foreground">/</span>
+            <span className="text-foreground">
+              {view === "dashboard" ? "Live dashboard" : "Session reports"}
+            </span>
+          </div>
+          <div className="account">
+            {auth ? (
+              <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  title="Manage account"
+                  aria-label="Manage account"
+                  onClick={() => {
+                    const r = lovable.auth.openAccount({ locale: "en" });
+                    if (r.error) toast.error(r.error.message);
+                  }}
+                >
+                  <Settings2 />
+                </Button>
+                <div className="avatar">{name.slice(0, 1).toUpperCase()}</div>
+                <span className="account-name text-xs">{name}</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  title="Sign out"
+                  aria-label="Sign out"
+                  onClick={() => {
+                    void lovable.auth.signOut({ callbackURL: "/" }).then((r) => {
+                      if (r.error) toast.error(r.error.message);
+                      else void router.invalidate();
+                    });
+                  }}
+                >
+                  <LogOut />
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    void lovable.auth
+                      .signIn({ callbackURL: "/", errorCallbackURL: "/", locale: "en" })
+                      .then((r) => {
+                        if (r.error) toast.error(r.error.message);
+                        else void router.invalidate();
+                      });
+                  }}
+                >
+                  Sign in
+                </Button>
+                <Button
+                  onClick={() => {
+                    void lovable.auth
+                      .signUp({ callbackURL: "/", errorCallbackURL: "/", locale: "en" })
+                      .then((r) => {
+                        if (r.error) toast.error(r.error.message);
+                        else void router.invalidate();
+                      });
+                  }}
+                >
+                  Create account
+                </Button>
+              </>
+            )}
+          </div>
+        </header>
+        <main className="dashboard">
+          <div className="page-heading">
+            <div>
+              <h1>{view === "dashboard" ? "Live dashboard" : "Session reports"}</h1>
+              <div className="subtitle">
+                {view === "dashboard"
+                  ? "A little feedback. A better classroom."
+                  : "Every class, captured in one place."}
+              </div>
+            </div>
+            <span className="subtitle">
+              {new Date(now).toLocaleDateString("en", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </span>
+          </div>
+          {query.error && (
+            <p className="error-text">
+              {query.error.message}{" "}
+              <Button variant="link" onClick={() => void query.refetch()}>
+                Try again
+              </Button>
+            </p>
+          )}
+          {view === "dashboard" ? (
+            <>
+              <section className="session-band">
+                <div className="session-left">
+                  <div className="session-icon">
+                    <BookOpen size={23} />
+                  </div>
+                  <div>
+                    <div className="flex gap-3 items-center mb-2">
+                      <span className="eyebrow">CURRENT SESSION</span>
+                      <span className="status-pill">
+                        <span className={`status-dot ${current ? "live" : ""}`} />
+                        {current ? "Class in progress" : "Not started"}
+                      </span>
+                    </div>
+                    <strong>{current?.title ?? "Ready for your next class?"}</strong>
+                  </div>
+                </div>
+                <div className="session-actions">
+                  <div className="session-code">
+                    <div className="eyebrow mb-1">SESSION CODE</div>
+                    <div className="code-value">
+                      {current?.code ?? "— — — — — —"}
+                      {current && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Copy session code"
+                          aria-label="Copy session code"
+                          onClick={() =>
+                            void navigator.clipboard
+                              .writeText(current.code)
+                              .then(() => toast.success("Session code copied"))
+                          }
+                        >
+                          <Copy />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                  <Button
+                    disabled={busy || !!current || (!!auth && query.isPending)}
+                    onClick={() =>
+                      auth ? setModal("start") : toast.info("Sign in to start your class.")
+                    }
+                  >
+                    <Play size={15} />
+                    CLASS STARTED
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={!current || busy}
+                    onClick={() => setModal("end")}
+                  >
+                    <Square size={14} />
+                    CLASS ENDED
+                  </Button>
+                </div>
+              </section>
+              <section className="metrics">
+                {[
+                  {
+                    label: "Students participated",
+                    value: current?.participated ?? 0,
+                    foot: "Unique students who shared feedback",
+                    icon: Users,
+                    color: "text-blue",
+                  },
+                  {
+                    label: "Total responses",
+                    value: current?.total_responses ?? 0,
+                    foot: "Every accepted response counts",
+                    icon: MessageSquare,
+                    color: "text-green",
+                  },
+                  {
+                    label: "Session duration",
+                    value: `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`,
+                    foot: current ? "Class is in progress" : "Waiting for class to start",
+                    icon: Clock3,
+                    color: "text-yellow",
+                  },
+                ].map((m) => (
+                  <article className="metric" key={m.label}>
+                    <div className="metric-header">
+                      {m.label}
+                      <m.icon size={18} className={m.color} />
+                    </div>
+                    <div className="metric-value">{m.value}</div>
+                    <div className="metric-footer">{m.foot}</div>
+                  </article>
+                ))}
+              </section>
+              <div className="mode-bar">
+                <div className="mode-tabs">
+                  <Button
+                    variant="ghost"
+                    className={`mode-tab ${current?.mode !== "quiz" ? "selected" : ""}`}
+                    disabled={busy}
+                    onClick={() =>
+                      current
+                        ? action("understanding")
+                        : toast.info("Start a class to collect understanding feedback.")
+                    }
+                  >
+                    <Activity />
+                    Understanding mode
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className={`mode-tab ${current?.mode === "quiz" ? "selected" : ""}`}
+                    disabled={busy}
+                    onClick={() =>
+                      current ? action("quiz") : toast.info("Start a class to create a quiz.")
+                    }
+                  >
+                    <CircleHelp />
+                    Quiz mode
+                  </Button>
+                </div>
+                <span className="status-pill">
+                  <Radio size={12} />
+                  {current ? "Updating live" : "Waiting for a session"}
+                </span>
+              </div>
+              <div className="dashboard-columns">
+                <section className="panel">
+                  <div className="panel-heading">
+                    <h2>{current?.mode === "quiz" ? "Live quiz" : "Classroom understanding"}</h2>
+                    <span className="text-xs text-muted-foreground">
+                      {current?.mode === "quiz"
+                        ? `${questions.length} questions`
+                        : "Response overview"}
+                    </span>
+                  </div>
+                  <div className="panel-content">
+                    {current?.mode === "quiz" ? (
+                      <>
+                        {q ? (
+                          <QuizView q={q} joined={current.joined} />
+                        ) : (
+                          <div className="empty-reports">
+                            <CircleHelp className="mx-auto mb-3" size={32} />
+                            <strong className="text-foreground">
+                              Your first question starts here.
+                            </strong>
+                            <br />
+                            No quiz questions yet.
+                          </div>
+                        )}
+                        <div className="flex flex-wrap gap-2 mt-5">
+                          {(!q || q.state === "revealed" || q.state === "draft") && (
+                            <Button disabled={busy} onClick={() => setModal("question")}>
+                              <Plus />
+                              New question
+                            </Button>
+                          )}
+                          {q?.state === "draft" && (
+                            <Button disabled={busy} onClick={() => action("open")}>
+                              <Play />
+                              ANSWER NOW
+                            </Button>
+                          )}
+                          {q?.state === "open" && (
+                            <Button
+                              variant="destructive"
+                              disabled={busy}
+                              onClick={() => action("closed")}
+                            >
+                              <Square />
+                              STOP ANSWERING
+                            </Button>
+                          )}
+                          {q?.state === "closed" && (
+                            <Button disabled={busy} onClick={() => action("revealed")}>
+                              <Check />
+                              Reveal correct answer
+                            </Button>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="feedback-grid">
+                          {feedbackLabels.map((label, i) => {
+                            const Icon = responseIcons[i] ?? Activity;
+                            return (
+                              <div
+                                key={label}
+                                className={`feedback-stat response-${responseColors[i]}`}
+                              >
+                                <Icon className="response-icon" size={24} />
+                                <div className="feedback-label">{label}</div>
+                                <div className="feedback-count">{counts[i] ?? 0}</div>
+                                <span className="response-percentage">
+                                  {percentage(counts[i] ?? 0, total)}%
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="chart-wrap">
+                          <div className="donut">
+                            <svg
+                              viewBox="0 0 160 160"
+                              aria-label="Understanding response distribution"
+                            >
+                              <circle
+                                cx="80"
+                                cy="80"
+                                r="65"
+                                strokeWidth="12"
+                                className="donut-base"
+                              />
+                              {counts.map((count, i) => {
+                                const before = counts.slice(0, i).reduce((a, b) => a + b, 0);
+                                return (
+                                  <circle
+                                    key={i}
+                                    cx="80"
+                                    cy="80"
+                                    r="65"
+                                    strokeWidth="12"
+                                    className={`donut-segment response-${responseColors[i]}`}
+                                    strokeDasharray={`${total ? (count / total) * 408.4 : 0} 408.4`}
+                                    strokeDashoffset={total ? (-before / total) * 408.4 : 0}
+                                  />
+                                );
+                              })}
+                            </svg>
+                            <div className="donut-center">
+                              {total}
+                              <small>Total feedback</small>
+                            </div>
+                          </div>
+                          <div className="legend">
+                            {feedbackLabels.map((label, i) => (
+                              <div
+                                className={`legend-row response-${responseColors[i]}`}
+                                key={label}
+                              >
+                                <span className="legend-label">
+                                  <span className="legend-dot" />
+                                  {label}
+                                </span>
+                                <span>{percentage(counts[i] ?? 0, total)}%</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="waiting">
+                          <Radio size={14} />
+                          {total
+                            ? "Classroom feedback is updating in real time."
+                            : "Waiting for student feedback. Every response will appear here."}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </section>
+                <div className="right-stack">
+                  <section className="panel">
+                    <div className="panel-heading">
+                      <h2>Session details</h2>
+                      <BookOpen size={16} className="text-muted-foreground" />
+                    </div>
+                    <div className="panel-content">
+                      <div className="session-detail">
+                        <span>Session status</span>
+                        <span className={current ? "text-green" : "text-muted-foreground"}>
+                          {current ? "In progress" : "Not started"}
+                        </span>
+                      </div>
+                      <div className="session-detail">
+                        <span>Students connected</span>
+                        <span>{current?.joined ?? 0}</span>
+                      </div>
+                      <div className="session-detail">
+                        <span>Active mode</span>
+                        <span>{current?.mode === "quiz" ? "Quiz" : "Understanding"}</span>
+                      </div>
+                      <div className="session-detail">
+                        <span>Student identity</span>
+                        <span className="flex gap-1.5 items-center">
+                          <ShieldCheck size={12} className="text-green" />
+                          Anonymous
+                        </span>
+                      </div>
+                      <div className="invite-strip">
+                        <span>Let your students join</span>
+                        <Button variant="link" className="p-0 h-auto text-xs" asChild>
+                          <Link to="/join">
+                            Student page
+                            <ArrowUpRight size={13} />
+                          </Link>
+                        </Button>
+                      </div>
+                    </div>
+                  </section>
+                  <section className="panel">
+                    <div className="panel-heading">
+                      <h2>Recent reports</h2>
+                      <Button
+                        variant="link"
+                        className="p-0 h-auto text-xs"
+                        onClick={() => setView("reports")}
+                      >
+                        View all
+                        <ChevronRight size={12} />
+                      </Button>
+                    </div>
+                    <div className="panel-content">
+                      {reports.length ? (
+                        reports
+                          .slice(0, 3)
+                          .map((r) => (
+                            <ReportRow key={r.id} report={r} onOpen={() => setSelectedReport(r)} />
+                          ))
+                      ) : (
+                        <div className="empty-reports">
+                          <FileText size={27} className="mx-auto mb-2" />
+                          No reports yet.
+                          <br />
+                          Your completed classes will appear here.
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </>
+          ) : (
+            <section className="panel">
+              <div className="panel-heading">
+                <h2>Previous class reports</h2>
+                <span className="text-xs text-muted-foreground">{reports.length} saved</span>
+              </div>
+              <div className="panel-content">
+                {reports.length ? (
+                  reports.map((r) => (
+                    <ReportRow key={r.id} report={r} onOpen={() => setSelectedReport(r)} />
+                  ))
+                ) : (
+                  <div className="empty-reports">No completed classes yet.</div>
+                )}
+              </div>
+            </section>
+          )}
+          <footer className="footer-line">
+            <span className="flex gap-2 items-center">
+              <ShieldCheck size={12} />
+              Feedback Without Fear of Judgement.
+            </span>
+            <span>CLASS PULSE · A voice for every student</span>
+          </footer>
+        </main>
+      </div>
+      {modal === "start" && (
+        <Modal title="Start a new class" onClose={() => setModal(null)}>
+          <p className="subtitle mb-6">A fresh session. A new classroom pulse.</p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(() => start({ data: { title } }));
+            }}
+          >
+            <label className="field-label">
+              Class or subject name
+              <input
+                autoFocus
+                required
+                maxLength={120}
+                className="form-field"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Computer Science · Period 3"
+              />
+            </label>
+            <div className="modal-actions">
+              <Button type="button" variant="ghost" onClick={() => setModal(null)}>
+                Cancel
+              </Button>
+              <Button disabled={busy} type="submit">
+                <Play />
+                {busy ? "Starting…" : "Start class"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+      {modal === "question" && (
+        <Modal title="Create a quiz question" onClose={() => setModal(null)}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (current)
+                void run(() =>
+                  control({
+                    data: {
+                      session: current.id,
+                      action: "question",
+                      payload: { question, options, correct },
+                    },
+                  }),
+                );
+            }}
+          >
+            <label className="field-label mt-4">
+              Question
+              <textarea
+                className="form-field"
+                required
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                maxLength={1000}
+              />
+            </label>
+            {options.map((o, i) => (
+              <label key={i} className="field-label">
+                Option {"ABCD"[i]}
+                <input
+                  className="form-field"
+                  required
+                  maxLength={300}
+                  value={o}
+                  onChange={(e) =>
+                    setOptions((prev) => prev.map((v, j) => (j === i ? e.target.value : v)))
+                  }
+                />
+              </label>
+            ))}
+            <label className="field-label">
+              Correct answer
+              <select
+                className="form-field"
+                value={correct}
+                onChange={(e) => setCorrect(Number(e.target.value))}
+              >
+                {options.map((_, i) => (
+                  <option key={i} value={i}>
+                    Option {"ABCD"[i]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="modal-actions">
+              <Button disabled={busy} type="submit">
+                <Plus />
+                Create question
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+      {modal === "end" && (
+        <Modal title="End this class?" onClose={() => setModal(null)}>
+          <p className="subtitle mt-4">
+            Responses will close and your period report will be saved.
+          </p>
+          <div className="modal-actions">
+            <Button variant="ghost" onClick={() => setModal(null)}>
+              Keep teaching
+            </Button>
+            <Button variant="destructive" disabled={busy} onClick={() => action("end")}>
+              <Square />
+              End & save report
+            </Button>
+          </div>
+        </Modal>
+      )}
+      {modal === "help" && (
+        <Modal title="Privacy & classroom feedback" onClose={() => setModal(null)}>
+          <p className="info-box mt-4">
+            Students join with a session code, without sharing their name or email. Understanding
+            feedback may be submitted more than once. Quiz answers can change only while answering
+            is open. Reports contain classroom totals, never individual student histories.
+          </p>
+        </Modal>
+      )}
+      {selectedReport && (
+        <Modal title={selectedReport.title} onClose={() => setSelectedReport(null)}>
+          <div className="session-detail">
+            <span>Students participated</span>
+            <strong>{selectedReport.report.session.participated}</strong>
+          </div>
+          <div className="session-detail">
+            <span>Total responses</span>
+            <strong>{selectedReport.report.session.total_responses}</strong>
+          </div>
+          {feedbackLabels.map((label, i) => (
+            <div key={label} className="session-detail">
+              <span>{label}</span>
+              <span>
+                {selectedReport.report.session.feedback[i] ?? 0} ·{" "}
+                {percentage(
+                  selectedReport.report.session.feedback[i] ?? 0,
+                  selectedReport.report.session.feedback.reduce((a, b) => a + b, 0),
+                )}
+                %
+              </span>
+            </div>
+          ))}
+          {selectedReport.report.questions.map((q) => (
+            <div key={q.id} className="mt-5">
+              <QuizView
+                q={{ ...q, state: "revealed" }}
+                joined={selectedReport.report.session.joined}
+              />
+            </div>
+          ))}
+          <Button className="mt-5" onClick={() => downloadReport(selectedReport)}>
+            <Download />
+            Download PDF
+          </Button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+function ReportRow({ report, onOpen }: { report: Report; onOpen: () => void }) {
+  return (
+    <div className="report-row">
+      <FileText size={19} className="text-blue shrink-0" />
+      <Button
+        variant="ghost"
+        className="min-w-0 flex-1 h-auto p-0 justify-start text-left whitespace-normal"
+        onClick={onOpen}
+      >
+        <span>
+          <span className="block text-xs">{report.title}</span>
+          <span className="block text-muted-foreground text-[10px] mt-1">
+            {new Date(report.created_at).toLocaleDateString()} ·{" "}
+            {report.report.session.participated} students
+          </span>
+        </span>
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        title="Download PDF"
+        aria-label={`Download ${report.title} PDF`}
+        onClick={() => downloadReport(report)}
+      >
+        <Download size={15} />
+      </Button>
+    </div>
+  );
+}
+function QuizView({ q, joined }: { q: Question; joined: number }) {
+  return (
+    <div>
+      <div className="eyebrow mb-3">
+        QUESTION {q.position} · {q.state.toUpperCase()}
+      </div>
+      <div className="question-text">{q.question}</div>
+      <div className="quiz-options">
+        {q.options.map((o, i) => (
+          <div key={i} className={`quiz-option response-${responseColors[i]}`}>
+            <span className="response-percentage font-bold">{"ABCD"[i]}</span>
+            <span className="flex-1 text-xs">{o}</span>
+            {q.state === "revealed" && q.correct === i && (
+              <Check size={16} className="text-green" />
+            )}
+            {(q.state === "closed" || q.state === "revealed") && (
+              <strong>{q.distribution[i] ?? 0}</strong>
+            )}
+          </div>
+        ))}
+      </div>
+      {(q.state === "closed" || q.state === "revealed") && (
+        <div className="info-box">
+          Unanswered (NULL): {q.unanswered ?? unanswered(joined, q.distribution)}
+          {q.state === "revealed" && (
+            <> · Correct: {percentage(q.distribution[q.correct] ?? 0, joined)}%</>
+          )}{" "}
+          · Most selected:{" "}
+          {q.distribution.some((n) => n > 0)
+            ? q.distribution
+                .map((n, i) => (n === Math.max(...q.distribution) ? "ABCD"[i] : null))
+                .filter(Boolean)
+                .join(", ")
+            : "None"}
+        </div>
+      )}
+    </div>
+  );
+}
