@@ -19,8 +19,8 @@ export function downloadReport(report: Report) {
   line("CLASS PULSE | Period Report", 20);
   line(s.title, 15);
   line(new Date(s.created_at).toLocaleString());
-  line(`Session code: ${s.code}`);
-  line(`Students participated: ${s.participated} | Students joined: ${s.joined}`);
+  line(`Session reference: ${s.id}`);
+  line(`Students participated: ${s.participated} | Assigned units: ${s.joined}`);
   line(`Total accepted responses: ${s.total_responses}`);
   y += 5;
   line("Understanding", 15);
@@ -37,7 +37,7 @@ export function downloadReport(report: Report) {
     );
     const answered = q.distribution.reduce((a, b) => a + b, 0);
     line(
-      `Correct: ${percentage(q.distribution[q.correct] ?? 0, s.joined)}% of joined students | Unanswered (NULL): ${q.unanswered ?? unanswered(s.joined, q.distribution)}`,
+      `Correct: ${percentage(q.distribution[q.correct] ?? 0, s.joined)}% of assigned units | Unanswered (NULL): ${q.unanswered ?? unanswered(s.joined, q.distribution)}`,
     );
     const max = Math.max(...q.distribution);
     line(
@@ -52,5 +52,5 @@ export function downloadReport(report: Report) {
     );
     y += 4;
   });
-  doc.save(`class-pulse-${s.code}.pdf`);
+  doc.save(`class-pulse-${s.id}.pdf`);
 }

@@ -8,7 +8,8 @@ export const responseColors = ["red", "yellow", "green", "blue"] as const;
 export type Session = {
   id: string;
   title: string;
-  code: string;
+  code: string; // Legacy report reference only.
+  source?: string;
   status: string;
   mode: string;
   participated: number;
@@ -33,21 +34,6 @@ export type Report = {
   title: string;
   created_at: string;
   report: { session: Session; questions: Question[] };
-};
-export type StudentState = {
-  code: string;
-  title: string;
-  status: string;
-  mode: string;
-  participant: string;
-  question: {
-    id: string;
-    question: string;
-    options: string[];
-    state: string;
-    correct: number | null;
-    answer: number | null;
-  } | null;
 };
 export function percentage(value: number, total: number) {
   return total > 0 ? Math.round((value / total) * 100) : 0;

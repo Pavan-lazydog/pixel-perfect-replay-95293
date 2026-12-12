@@ -236,19 +236,7 @@
   align-items: center;
   gap: 10px;
 }
-.session-code {
-  border-right: 1px solid var(--border);
-  padding-right: 24px;
-  margin-right: 12px;
-}
-.code-value {
-  font-size: 21px;
-  letter-spacing: 3px;
-  font-weight: 750;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+
 .metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -554,60 +542,7 @@
   gap: 10px;
   margin-top: 24px;
 }
-.student-shell {
-  max-width: 660px;
-  margin: 0 auto;
-  padding: 30px 24px;
-}
-.student-brand {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 25px;
-  border-bottom: 1px solid var(--border);
-}
-.student-heading {
-  text-align: center;
-  margin: 60px 0 32px;
-}
-.student-heading h1 {
-  font-size: 30px;
-  margin: 0 0 12px;
-}
-.join-form {
-  max-width: 360px;
-  margin: 0 auto;
-}
-.join-input {
-  text-align: center;
-  font-size: 28px;
-  letter-spacing: 6px;
-  text-transform: uppercase;
-  margin: 20px 0;
-}
-.student-responses {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-.student-response {
-  height: 150px;
-  border: 1px solid var(--response-color);
-  background: color-mix(in oklch, var(--response-color) 12%, var(--card));
-  color: var(--response-color);
-  white-space: normal;
-  flex-direction: column;
-  font-size: 16px;
-  gap: 13px;
-}
-.student-response svg {
-  width: 30px;
-  height: 30px;
-}
-.student-response.chosen {
-  background: color-mix(in oklch, var(--response-color) 24%, var(--card));
-  outline: 2px solid var(--response-color);
-}
+
 .quiz-options {
   display: grid;
   gap: 10px;
@@ -777,11 +712,7 @@
     margin: 0;
     justify-content: space-between;
   }
-  .session-code {
-    padding: 0;
-    margin: 0;
-    border: 0;
-  }
+
   .session-left {
     gap: 12px;
   }
@@ -837,15 +768,6 @@
   }
   .footer-line span:last-child {
     display: none;
-  }
-  .student-heading {
-    margin-top: 42px;
-  }
-  .student-response {
-    height: 145px;
-  }
-  .student-brand .brand {
-    font-size: 17px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

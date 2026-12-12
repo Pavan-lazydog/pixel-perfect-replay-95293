@@ -1,20 +1,18 @@
 import { useEffect, useState } from "react";
-import { Link, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   LayoutDashboard,
   FileText,
-  GraduationCap,
+  Cpu,
   ShieldCheck,
   Users,
   MessageSquare,
   Clock3,
   Play,
   Square,
-  Copy,
-  ArrowUpRight,
   ChevronRight,
   Download,
   LogOut,
@@ -40,6 +38,7 @@ import {
   type Question,
 } from "@/lib/class-pulse";
 import { downloadReport } from "@/lib/report-pdf";
+import { HardwareSetup } from "./hardware-setup";
 import { Brand, Modal, responseIcons } from "./pulse-shared";
 export function TeacherDashboard() {
   const { data: auth } = lovable.auth.useSession();
@@ -49,7 +48,9 @@ export function TeacherDashboard() {
     start = useServerFn(startClass),
     control = useServerFn(controlClass);
   const [view, setView] = useState("dashboard");
-  const [modal, setModal] = useState<"start" | "question" | "end" | "help" | null>(null);
+  const [modal, setModal] = useState<"start" | "question" | "end" | "help" | "hardware" | null>(
+    null,
+  );
   const [title, setTitle] = useState("");
   const [question, setQuestion] = useState("");
   const [options, setOptions] = useState(["", "", "", ""]);
@@ -112,7 +113,9 @@ export function TeacherDashboard() {
         },
         refresh,
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") refresh();
+      });
     return () => {
       clearTimeout(timer);
       void supabase.removeChannel(channel);
@@ -162,12 +165,9 @@ export function TeacherDashboard() {
             <FileText size={18} />
             Session reports<span className="ml-auto text-xs">{reports.length}</span>
           </Button>
-          <Button variant="ghost" className="nav-item" asChild>
-            <Link to="/join">
-              <GraduationCap size={18} />
-              Student view
-              <ArrowUpRight className="ml-auto" />
-            </Link>
+          <Button variant="ghost" className="nav-item" onClick={() => setModal("hardware")}>
+            <Cpu size={18} />
+            Button units
           </Button>
         </nav>
         <div className="sidebar-bottom">
@@ -302,27 +302,6 @@ export function TeacherDashboard() {
                   </div>
                 </div>
                 <div className="session-actions">
-                  <div className="session-code">
-                    <div className="eyebrow mb-1">SESSION CODE</div>
-                    <div className="code-value">
-                      {current?.code ?? "— — — — — —"}
-                      {current && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          title="Copy session code"
-                          aria-label="Copy session code"
-                          onClick={() =>
-                            void navigator.clipboard
-                              .writeText(current.code)
-                              .then(() => toast.success("Session code copied"))
-                          }
-                        >
-                          <Copy />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
                   <Button
                     disabled={busy || !!current || (!!auth && query.isPending)}
                     onClick={() =>
@@ -347,7 +326,7 @@ export function TeacherDashboard() {
                   {
                     label: "Students participated",
                     value: current?.participated ?? 0,
-                    foot: "Unique students who shared feedback",
+                    foot: "Unique physical units that responded",
                     icon: Users,
                     color: "text-blue",
                   },
@@ -537,7 +516,7 @@ export function TeacherDashboard() {
                           <Radio size={14} />
                           {total
                             ? "Classroom feedback is updating in real time."
-                            : "Waiting for student feedback. Every response will appear here."}
+                            : "Waiting for physical button responses."}
                         </div>
                       </>
                     )}
@@ -557,7 +536,7 @@ export function TeacherDashboard() {
                         </span>
                       </div>
                       <div className="session-detail">
-                        <span>Students connected</span>
+                        <span>Units assigned to class</span>
                         <span>{current?.joined ?? 0}</span>
                       </div>
                       <div className="session-detail">
@@ -572,14 +551,19 @@ export function TeacherDashboard() {
                         </span>
                       </div>
                       <div className="invite-strip">
-                        <span>Let your students join</span>
-                        <Button variant="link" className="p-0 h-auto text-xs" asChild>
-                          <Link to="/join">
-                            Student page
-                            <ArrowUpRight size={13} />
-                          </Link>
+                        <span>Physical button units</span>
+                        <Button
+                          variant="link"
+                          className="p-0 h-auto text-xs"
+                          onClick={() => setModal("hardware")}
+                        >
+                          Manage units
+                          <ChevronRight size={13} />
                         </Button>
                       </div>
+                      <p className="subtitle mt-4">
+                        Hardware integration pending · connection not verified
+                      </p>
                     </div>
                   </section>
                   <section className="panel">
@@ -640,9 +624,17 @@ export function TeacherDashboard() {
           </footer>
         </main>
       </div>
+      {modal === "hardware" && (
+        <Modal title="Physical button units" onClose={() => setModal(null)}>
+          <HardwareSetup devices={query.data?.devices ?? []} active={!!current} signedIn={!!auth} />
+        </Modal>
+      )}
       {modal === "start" && (
         <Modal title="Start a new class" onClose={() => setModal(null)}>
-          <p className="subtitle mb-6">A fresh session. A new classroom pulse.</p>
+          <p className="subtitle mb-6">
+            Collection activates for your assigned physical units. Hardware connection is not
+            verified.
+          </p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -756,9 +748,10 @@ export function TeacherDashboard() {
       {modal === "help" && (
         <Modal title="Privacy & classroom feedback" onClose={() => setModal(null)}>
           <p className="info-box mt-4">
-            Students join with a session code, without sharing their name or email. Understanding
-            feedback may be submitted more than once. Quiz answers can change only while answering
-            is open. Reports contain classroom totals, never individual student histories.
+            Students use physical four-button units only. No student website or joining is required.
+            Understanding feedback may be submitted more than once. Quiz answers can change only
+            while answering is open. Reports contain classroom totals, never individual student
+            histories.
           </p>
         </Modal>
       )}

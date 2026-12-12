@@ -1,6 +1,6 @@
 # CLASS PULSE
-- [x] Secure persistent sessions and anonymous submissions
-- [x] Teacher dashboard, student joining and quiz controls
+- [ ] Replace student joining with registered hardware and secure physical submissions
+- [ ] Remove student screens and codes; preserve teacher controls
 - [x] Saved period reports and PDF downloads
-- [x] Five-device verification and access isolation tests
+- [ ] Verify hardware API, device counters and quiz locks without claiming connected hardware
 - [ ] Verify hosted sign-up completion, sign-out callback and Manage account on the published URL — localhost callbacks are rejected by the hosted account service.

@@ -1,0 +1,1 @@
+REVOKE INSERT ON public.classroom_sessions FROM authenticated; COMMENT ON TABLE public.student_participants IS 'Internal per-session pseudonymous roster: hardware device references for new sessions, legacy web participants retained only for historic reports.';

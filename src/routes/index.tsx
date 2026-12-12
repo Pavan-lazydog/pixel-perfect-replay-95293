@@ -7,12 +7,12 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Anonymous classroom feedback, live understanding statistics and interactive quizzes. Feedback Without Fear of Judgement.",
+          "Teacher controls for physical four-button classroom units, live understanding statistics and interactive quizzes. Feedback Without Fear of Judgement.",
       },
       { property: "og:title", content: "CLASS PULSE — Live Classroom Dashboard" },
       {
         property: "og:description",
-        content: "A voice for every student. Real-time anonymous classroom feedback and quizzes.",
+        content: "Teacher-only monitoring for anonymous physical-button feedback and quizzes.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

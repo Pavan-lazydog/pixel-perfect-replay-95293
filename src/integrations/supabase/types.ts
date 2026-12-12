@@ -24,6 +24,7 @@ export type Database = {
           joined: number
           mode: string
           participated: number
+          source: string
           status: string
           teacher_id: string
           title: string
@@ -39,6 +40,7 @@ export type Database = {
           joined?: number
           mode?: string
           participated?: number
+          source?: string
           status?: string
           teacher_id: string
           title: string
@@ -53,12 +55,81 @@ export type Database = {
           joined?: number
           mode?: string
           participated?: number
+          source?: string
           status?: string
           teacher_id?: string
           title?: string
           total_responses?: number
         }
         Relationships: []
+      }
+      hardware_devices: {
+        Row: {
+          created_at: string
+          credential_hash: string
+          device_identifier: string
+          enabled: boolean
+          id: string
+          teacher_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          credential_hash: string
+          device_identifier: string
+          enabled?: boolean
+          id?: string
+          teacher_id: string
+        }
+        Update: {
+          created_at?: string
+          credential_hash?: string
+          device_identifier?: string
+          enabled?: boolean
+          id?: string
+          teacher_id?: string
+        }
+        Relationships: []
+      }
+      hardware_events: {
+        Row: {
+          choice: number
+          created_at: string
+          device_id: string
+          id: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          choice: number
+          created_at?: string
+          device_id: string
+          id: string
+          session_id: string
+        }
+        Update: {
+          choice?: number
+          created_at?: string
+          device_id?: string
+          id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hardware_events_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "hardware_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hardware_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "classroom_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       period_reports: {
         Row: {
@@ -264,6 +335,20 @@ export type Database = {
         Args: { p_action: string; p_payload?: Json; p_session: string }
         Returns: undefined
       }
+      cp_hardware_press: {
+        Args: {
+          p_choice: number
+          p_event: string
+          p_hash: string
+          p_identifier: string
+        }
+        Returns: Json
+      }
+      cp_register_hardware: {
+        Args: { p_hash: string; p_identifier: string }
+        Returns: undefined
+      }
+      cp_start_hardware: { Args: { p_title: string }; Returns: string }
       cp_student: {
         Args: {
           p_action: string

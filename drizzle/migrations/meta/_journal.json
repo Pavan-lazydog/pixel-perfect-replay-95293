@@ -15,6 +15,27 @@
       "when": 1797093607473,
       "tag": "0001_one_active_class_per_teacher",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797094356199,
+      "tag": "0002_physical_hardware_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797094452537,
+      "tag": "0003_atomic_unit_assignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797094704326,
+      "tag": "0004_teacher_hardware_activation_only",
+      "breakpoints": true
     }
   ]
 }

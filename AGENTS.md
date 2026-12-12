@@ -30,9 +30,9 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application architecture
-- Keep teacher data behind authenticated server functions and owner-scoped RLS; anonymous students use token-verified server functions, never direct table access.
+- Keep teacher data behind authenticated server functions and owner-scoped RLS; hardware units use a credential-verified public ingestion endpoint, never direct table access.
 - Serialize classroom submissions and teacher controls with a session row lock in PostgreSQL; this keeps counters and answer-window closure reliable under concurrency.
-- Publish aggregate session changes through Realtime; student views refresh a token-authorized safe projection without exposing correct answers before reveal.
-- Keep device tokens in browser storage solely as pseudonymous credentials; all authorization and closed-window validation happen on the server and database.
+- Publish aggregate session changes through Realtime; only the teacher dashboard subscribes to session and quiz changes.
+- Provision per-device credentials once through teacher-authenticated functions and store only their hashes; physical submissions resolve the owner’s active session server-side with idempotent event IDs.
 - Generate downloadable reports from persisted aggregate report JSON with jsPDF, keeping PDF work entirely in the browser.
 - Scope dashboard query caches by authenticated user ID so sign-out and account changes cannot display the prior teacher's data.

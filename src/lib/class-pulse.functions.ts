@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { Session, Question, Report, StudentState } from "./class-pulse";
+import type { Session, Question, Report } from "./class-pulse";
 export const getDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -25,7 +25,14 @@ export const getDashboard = createServerFn({ method: "GET" })
           .order("position", { ascending: true })
           .limit(100)
       : { data: [] };
+    const { data: devices, error: deviceError } = await context.supabase
+      .from("hardware_devices")
+      .select("id,device_identifier,enabled")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (deviceError) throw new Error("Could not load assigned button units.");
     return {
+      devices: devices ?? [],
       sessions: (sessions ?? []) as Session[],
       reports: (reports ?? []) as unknown as Report[],
       questions: (questions ?? []) as Question[],
@@ -35,9 +42,7 @@ export const startClass = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ title: z.string().trim().min(1).max(120) }))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
-      .from("classroom_sessions")
-      .insert({ title: data.title, teacher_id: context.userId });
+    const { error } = await context.supabase.rpc("cp_start_hardware", { p_title: data.title });
     if (error) throw new Error("Could not start the class. Please try again.");
     return { ok: true };
   });
@@ -64,28 +69,4 @@ export const controlClass = createServerFn({ method: "POST" })
     });
     if (error) throw new Error(error.message);
     return { ok: true };
-  });
-export const studentAction = createServerFn({ method: "POST" })
-  .inputValidator(
-    z.object({
-      action: z.enum(["join", "read", "respond"]),
-      code: z.string().trim().length(6),
-      token: z.string().uuid(),
-      choice: z.number().int().min(0).max(3).optional(),
-    }),
-  )
-  .handler(async ({ data }) => {
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(data.token));
-    const hash = Array.from(new Uint8Array(digest))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: result, error } = await supabaseAdmin.rpc("cp_student", {
-      p_action: data.action,
-      p_code: data.code,
-      p_hash: hash,
-      ...(data.choice === undefined ? {} : { p_choice: data.choice }),
-    });
-    if (error) throw new Error(error.message);
-    return result as unknown as StudentState;
   });
