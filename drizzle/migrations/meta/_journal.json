@@ -36,6 +36,13 @@
       "when": 1797094704326,
       "tag": "0004_teacher_hardware_activation_only",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797255209156,
+      "tag": "0005_understanding_rounds",
+      "breakpoints": true
     }
   ]
 }

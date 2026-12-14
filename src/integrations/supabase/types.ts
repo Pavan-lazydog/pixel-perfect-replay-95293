@@ -292,6 +292,7 @@ export type Database = {
           created_at: string | null
           id: string
           participant_id: string
+          round_id: string | null
           session_id: string
         }
         ComputedFields: never
@@ -300,6 +301,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           participant_id: string
+          round_id?: string | null
           session_id: string
         }
         Update: {
@@ -307,6 +309,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           participant_id?: string
+          round_id?: string | null
           session_id?: string
         }
         Relationships: [
@@ -318,7 +321,56 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "understanding_responses_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "understanding_rounds"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "understanding_responses_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "classroom_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      understanding_rounds: {
+        Row: {
+          closes_at: string
+          feedback: number[]
+          id: string
+          participated: number
+          position: number
+          session_id: string
+          started_at: string
+          total_responses: number
+        }
+        ComputedFields: never
+        Insert: {
+          closes_at: string
+          feedback?: number[]
+          id?: string
+          participated?: number
+          position: number
+          session_id: string
+          started_at?: string
+          total_responses?: number
+        }
+        Update: {
+          closes_at?: string
+          feedback?: number[]
+          id?: string
+          participated?: number
+          position?: number
+          session_id?: string
+          started_at?: string
+          total_responses?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "understanding_rounds_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
             referencedRelation: "classroom_sessions"

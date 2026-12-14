@@ -34,6 +34,7 @@ import {
   responseColors,
   percentage,
   unanswered,
+  roundPhase,
   type Report,
   type Question,
 } from "@/lib/class-pulse";
@@ -68,10 +69,17 @@ export function TeacherDashboard() {
   const questions = query.data?.questions ?? [];
   const q = questions.at(-1);
   const reports = query.data?.reports ?? [];
-  const counts = current?.feedback ?? [0, 0, 0, 0];
+  const rounds = query.data?.rounds ?? [];
+  const round = rounds.at(-1);
+  const phase = roundPhase(round, now);
+  const completedRounds = rounds.filter((r) => new Date(r.closes_at).getTime() <= now).length;
+  const counts = phase === "hidden" ? [0, 0, 0, 0] : (round?.feedback ?? [0, 0, 0, 0]);
   const total = counts.reduce((a, b) => a + b, 0);
+  const secondsLeft = round
+    ? Math.max(0, Math.ceil((new Date(round.closes_at).getTime() - now) / 1000))
+    : 0;
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    const t = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(t);
   }, []);
   useEffect(() => {
@@ -106,6 +114,16 @@ export function TeacherDashboard() {
       .on(
         "postgres_changes",
         {
+          event: "*",
+          schema: "public",
+          table: "understanding_rounds",
+          filter: `session_id=eq.${current.id}`,
+        },
+        refresh,
+      )
+      .on(
+        "postgres_changes",
+        {
           event: "INSERT",
           schema: "public",
           table: "quiz_questions",
@@ -121,20 +139,28 @@ export function TeacherDashboard() {
       void supabase.removeChannel(channel);
     };
   }, [auth, current?.id, qc]);
-  async function run(fn: () => Promise<unknown>) {
+  async function run(fn: () => Promise<unknown>, success?: string) {
     setBusy(true);
     try {
       await fn();
       await qc.invalidateQueries({ queryKey: ["dashboard"] });
       setModal(null);
+      if (success) toast.success(success);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Please try again.");
+      toast.error(
+        e instanceof Error && !/fetch|network/i.test(e.message)
+          ? e.message
+          : "Could not reach the server. Nothing was lost — please try again.",
+      );
     } finally {
       setBusy(false);
     }
   }
-  function action(a: "understanding" | "quiz" | "open" | "closed" | "revealed" | "end") {
-    if (current) void run(() => control({ data: { session: current.id, action: a } }));
+  function action(
+    a: "understanding" | "round" | "quiz" | "open" | "closed" | "revealed" | "end",
+    success?: string,
+  ) {
+    if (current) void run(() => control({ data: { session: current.id, action: a } }), success);
   }
   const elapsed = current
     ? Math.max(0, Math.floor((now - new Date(current.created_at).getTime()) / 60000))
@@ -317,7 +343,7 @@ export function TeacherDashboard() {
                     onClick={() => setModal("end")}
                   >
                     <Square size={14} />
-                    CLASS ENDED
+                    END PERIOD
                   </Button>
                 </div>
               </section>
@@ -512,11 +538,31 @@ export function TeacherDashboard() {
                             ))}
                           </div>
                         </div>
+                        <div className="flex flex-wrap gap-3 items-center mt-5">
+                          <Button
+                            disabled={busy || !current || phase === "open"}
+                            onClick={() => action("round")}
+                          >
+                            <Play />
+                            UNDERSTOOD?
+                          </Button>
+                          <span className="subtitle">
+                            {phase === "open"
+                              ? `Round ${round?.position} · voting closes in ${secondsLeft}s`
+                              : phase === "showing"
+                                ? `Round ${round?.position} report · ${round?.participated ?? 0} units responded`
+                                : `${completedRounds} completed round${completedRounds === 1 ? "" : "s"} kept for this period`}
+                          </span>
+                        </div>
                         <div className="waiting">
                           <Radio size={14} />
-                          {total
-                            ? "Classroom feedback is updating in real time."
-                            : "Waiting for physical button responses."}
+                          {phase === "open"
+                            ? "Voting is open on the physical units."
+                            : phase === "showing"
+                              ? "Voting closed. This round's report clears from view in 30 seconds."
+                              : current
+                                ? "Press UNDERSTOOD? to start a 10-second feedback round."
+                                : "Start a class to collect understanding feedback."}
                         </div>
                       </>
                     )}
@@ -542,6 +588,10 @@ export function TeacherDashboard() {
                       <div className="session-detail">
                         <span>Active mode</span>
                         <span>{current?.mode === "quiz" ? "Quiz" : "Understanding"}</span>
+                      </div>
+                      <div className="session-detail">
+                        <span>Feedback rounds this period</span>
+                        <span>{completedRounds}</span>
                       </div>
                       <div className="session-detail">
                         <span>Student identity</span>
@@ -730,17 +780,20 @@ export function TeacherDashboard() {
         </Modal>
       )}
       {modal === "end" && (
-        <Modal title="End this class?" onClose={() => setModal(null)}>
+        <Modal title="End this period?" onClose={() => setModal(null)}>
           <p className="subtitle mt-4">
-            Responses will close and your period report will be saved.
+            Responses will close and all {completedRounds} completed feedback round
+            {completedRounds === 1 ? "" : "s"} and quiz results will be saved together as this
+            period's summary.
           </p>
           <div className="modal-actions">
             <Button variant="ghost" onClick={() => setModal(null)}>
               Keep teaching
             </Button>
-            <Button variant="destructive" disabled={busy} onClick={() => action("end")}>
+            <Button variant="destructive" disabled={busy} onClick={() => action("end", "Period summary saved.")}
+            >
               <Square />
-              End & save report
+              {busy ? "Saving…" : "End period & save summary"}
             </Button>
           </div>
         </Modal>
@@ -775,6 +828,17 @@ export function TeacherDashboard() {
                   selectedReport.report.session.feedback.reduce((a, b) => a + b, 0),
                 )}
                 %
+              </span>
+            </div>
+          ))}
+          {(selectedReport.report.rounds ?? []).map((r) => (
+            <div key={r.position} className="session-detail">
+              <span>
+                Round {r.position} · {new Date(r.started_at).toLocaleTimeString()}
+              </span>
+              <span>
+                {feedbackLabels.map((l, i) => `${r.feedback[i] ?? 0}`).join(" / ")} ·{" "}
+                {r.participated} units
               </span>
             </div>
           ))}

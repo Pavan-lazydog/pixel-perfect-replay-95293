@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { Session, Question, Report } from "./class-pulse";
+import type { Session, Question, Report, Round } from "./class-pulse";
 export const getDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -25,6 +25,14 @@ export const getDashboard = createServerFn({ method: "GET" })
           .order("position", { ascending: true })
           .limit(100)
       : { data: [] };
+    const { data: rounds } = current
+      ? await context.supabase
+          .from("understanding_rounds")
+          .select("*")
+          .eq("session_id", current.id)
+          .order("position", { ascending: true })
+          .limit(200)
+      : { data: [] };
     const { data: devices, error: deviceError } = await context.supabase
       .from("hardware_devices")
       .select("id,device_identifier,enabled")
@@ -36,6 +44,7 @@ export const getDashboard = createServerFn({ method: "GET" })
       sessions: (sessions ?? []) as Session[],
       reports: (reports ?? []) as unknown as Report[],
       questions: (questions ?? []) as Question[],
+      rounds: (rounds ?? []) as Round[],
     };
   });
 export const startClass = createServerFn({ method: "POST" })
@@ -51,7 +60,7 @@ export const controlClass = createServerFn({ method: "POST" })
   .inputValidator(
     z.object({
       session: z.string().uuid(),
-      action: z.enum(["understanding", "quiz", "question", "open", "closed", "revealed", "end"]),
+      action: z.enum(["understanding", "round", "quiz", "question", "open", "closed", "revealed", "end"]),
       payload: z
         .object({
           question: z.string().trim().min(1).max(1000),

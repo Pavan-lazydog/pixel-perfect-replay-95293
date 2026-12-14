@@ -29,12 +29,30 @@ export type Question = {
   position: number;
   unanswered?: number;
 };
+export type Round = {
+  id?: string;
+  position: number;
+  started_at: string;
+  closes_at: string;
+  feedback: number[];
+  total_responses: number;
+  participated: number;
+};
 export type Report = {
   id: string;
   title: string;
   created_at: string;
-  report: { session: Session; questions: Question[] };
+  report: { session: Session; questions: Question[]; rounds?: Round[] };
 };
+export const ROUND_DISPLAY_MS = 30_000;
+/** open: voting window running; showing: report visible for 30s after closing; hidden: cleared from the live view (still kept for the period). */
+export function roundPhase(round: Pick<Round, "closes_at"> | undefined, now: number) {
+  if (!round) return "hidden" as const;
+  const closes = new Date(round.closes_at).getTime();
+  if (now < closes) return "open" as const;
+  if (now < closes + ROUND_DISPLAY_MS) return "showing" as const;
+  return "hidden" as const;
+}
 export function percentage(value: number, total: number) {
   return total > 0 ? Math.round((value / total) * 100) : 0;
 }

@@ -29,6 +29,17 @@ export function downloadReport(report: Report) {
     line(`${label}: ${s.feedback[i] ?? 0} (${percentage(s.feedback[i] ?? 0, total)}%)`),
   );
   y += 5;
+  const rounds = report.report.rounds ?? [];
+  line(`Understanding rounds | ${rounds.length}`, 15);
+  rounds.forEach((r) => {
+    const t = r.feedback.reduce((a, b) => a + b, 0);
+    line(
+      `Round ${r.position} (${new Date(r.started_at).toLocaleTimeString()}): ${feedbackLabels
+        .map((l, i) => `${l} ${r.feedback[i] ?? 0} (${percentage(r.feedback[i] ?? 0, t)}%)`)
+        .join(", ")} | Units responded: ${r.participated} | Responses: ${r.total_responses}`,
+    );
+  });
+  y += 5;
   line(`Quiz | ${questions.length} questions`, 15);
   questions.forEach((q, i) => {
     line(`${i + 1}. ${q.question}`, 13);
