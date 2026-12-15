@@ -21,7 +21,7 @@
   --color-border: var(--border);
   --color-input: var(--border);
   --color-ring: var(--primary);
-  --color-destructive: var(--red);
+  --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--foreground);
   --color-red: var(--red);
   --color-yellow: var(--yellow);
@@ -43,6 +43,7 @@
   --muted-foreground: oklch(0.65 0.026 258);
   --border: oklch(0.3 0.029 262);
   --red: oklch(0.69 0.19 24);
+  --destructive: var(--red);
   --yellow: oklch(0.82 0.15 85);
   --green: oklch(0.73 0.16 163);
   --blue: oklch(0.67 0.18 255);
@@ -88,12 +89,57 @@
   --green: oklch(0.45 0.12 160);
   --blue: oklch(0.48 0.18 255);
 }
-.theme-preview {
+[data-theme="classic"] {
+  color-scheme: dark;
+}
+[data-theme="monochrome"] {
+  color-scheme: dark;
+  --background: oklch(0 0 0);
+  --foreground: oklch(1 0 0);
+  --card: oklch(0.16 0 0);
+  --primary: oklch(1 0 0);
+  --primary-foreground: oklch(0 0 0);
+  --secondary: oklch(0.23 0 0);
+  --accent: oklch(0.27 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --border: oklch(0.34 0 0);
+  --destructive: var(--foreground);
+}
+[data-theme="paper"] {
+  color-scheme: light;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0 0 0);
+  --card: oklch(0.98 0 0);
+  --primary: oklch(0 0 0);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.94 0 0);
+  --accent: oklch(0.9 0 0);
+  --muted-foreground: oklch(0.46 0 0);
+  --border: oklch(0.8 0 0);
+  --destructive: var(--foreground);
+  --red: oklch(0.5 0.19 24);
+  --yellow: oklch(0.49 0.1 80);
+  --green: oklch(0.45 0.12 160);
+  --blue: oklch(0.48 0.18 255);
+}
+:is([data-theme="monochrome"], [data-theme="paper"]) :is(.text-red, .text-green, .text-yellow, .text-blue, .error-text, .success-text) {
+  color: var(--foreground);
+}
+:is([data-theme="monochrome"], [data-theme="paper"]) .status-dot.live {
+  background: var(--foreground);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--foreground) 12%, transparent);
+}
+:is([data-theme="monochrome"], [data-theme="paper"]) .theme-swatches {
+  filter: grayscale(1);
+}
+.theme-menu {
+  width: min(390px, calc(100vw - 24px));
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--card);
   padding: 20px;
-  margin-bottom: 28px;
 }
 .theme-preview-heading {
   display: flex;
@@ -126,7 +172,7 @@
 }
 .theme-preview-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 10px;
 }
 .theme-preview-option {
@@ -209,6 +255,16 @@
   --swatch-base: oklch(0.17 0.026 262);
   --swatch-accent: oklch(0.64 0.2 259);
   --swatch-text: oklch(0.96 0.008 255);
+}
+[data-palette="monochrome"] {
+  --swatch-base: oklch(0 0 0);
+  --swatch-accent: oklch(0.5 0 0);
+  --swatch-text: oklch(1 0 0);
+}
+[data-palette="paper"] {
+  --swatch-base: oklch(1 0 0);
+  --swatch-accent: oklch(0.7 0 0);
+  --swatch-text: oklch(0 0 0);
 }
 .theme-preview-footnote {
   margin-top: 13px;
@@ -808,7 +864,7 @@
   }
 }
 @media (max-width: 700px) {
-  .theme-preview {
+  .theme-menu {
     padding: 15px;
   }
   .theme-preview-tag {

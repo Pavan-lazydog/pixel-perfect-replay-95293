@@ -236,6 +236,7 @@ export function TeacherDashboard() {
                 >
                   <Settings2 />
                 </Button>
+                <ThemePreview theme={theme} onChange={setTheme} />
                 <div className="avatar">{name.slice(0, 1).toUpperCase()}</div>
                 <span className="account-name text-xs">{name}</span>
                 <Button
@@ -255,6 +256,7 @@ export function TeacherDashboard() {
               </>
             ) : (
               <>
+                <ThemePreview theme={theme} onChange={setTheme} />
                 <Button
                   variant="ghost"
                   onClick={() => {
@@ -285,7 +287,6 @@ export function TeacherDashboard() {
           </div>
         </header>
         <main className="dashboard">
-          <ThemePreview theme={theme} onChange={setTheme} />
           <div className="page-heading">
             <div>
               <h1>{view === "dashboard" ? "Live dashboard" : "Session reports"}</h1>

@@ -1,8 +1,12 @@
 import { Palette, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-export type PreviewTheme = "classic" | "industrial" | "obsidian" | "projector";
+export type PreviewTheme = "classic" | "industrial" | "obsidian" | "projector" | "monochrome" | "paper";
 
 const themes: { id: PreviewTheme; name: string; description: string }[] = [
+  { id: "monochrome", name: "Monochrome Signal", description: "Black & white · four response colors" },
+  { id: "paper", name: "Signal Paper", description: "White & black · four response colors" },
   { id: "industrial", name: "Warm Industrial Lab", description: "Graphite · amber · warm ivory" },
   { id: "obsidian", name: "Nordic Obsidian", description: "Matte ink · mint · titanium" },
   { id: "projector", name: "Clean Projector", description: "Chalk white · charcoal · blue" },
@@ -17,14 +21,19 @@ export function ThemePreview({
   onChange: (theme: PreviewTheme) => void;
 }) {
   return (
-    <section className="theme-preview" aria-label="Homepage color previews">
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Choose theme" title="Choose theme">
+          <Palette size={20} aria-hidden="true" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" sideOffset={12} className="theme-menu" data-theme={theme} aria-label="Dashboard themes">
       <div className="theme-preview-heading">
         <Palette size={19} aria-hidden="true" />
         <div>
-          <h2>One dashboard. Four different moods.</h2>
-          <p>Choose a color to preview your homepage. Your classroom data stays unchanged.</p>
+          <h2>Make it your classroom.</h2>
+          <p>Choose your dashboard palette.</p>
         </div>
-        <span className="theme-preview-tag">COLOR PREVIEW</span>
       </div>
       <div className="theme-preview-options">
         {themes.map((option) => (
@@ -55,6 +64,7 @@ export function ThemePreview({
         Preview only · resets to Current Classic when you reload · response colors still match the
         physical buttons.
       </p>
-    </section>
+      </PopoverContent>
+    </Popover>
   );
 }

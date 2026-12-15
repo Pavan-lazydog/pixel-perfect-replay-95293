@@ -1,4 +1,5 @@
 # CLASS PULSE
+- [x] Move theme choices beside the profile and verify monochrome signal palettes on desktop and phone
 - [x] Add and verify four homepage color previews without changing classroom behavior
 - [ ] Replace student joining with registered hardware and secure physical submissions
 - [ ] Remove student screens and codes; preserve teacher controls

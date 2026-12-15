@@ -37,3 +37,4 @@ use the editor.
 - Generate downloadable reports from persisted aggregate report JSON with jsPDF, keeping PDF work entirely in the browser.
 - Scope dashboard query caches by authenticated user ID so sign-out and account changes cannot display the prior teacher's data.
 - Scope experimental color palettes to the dashboard's data-theme attribute and keep selection in React state; previewing colors must not modify classroom data or the saved brand default.
+- Pass the active data-theme to the portaled palette menu; monochrome palettes neutralize non-response colors while preserving the four hardware signal tokens.
