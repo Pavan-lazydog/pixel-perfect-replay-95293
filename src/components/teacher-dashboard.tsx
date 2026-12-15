@@ -41,7 +41,9 @@ import {
 import { downloadReport } from "@/lib/report-pdf";
 import { HardwareSetup } from "./hardware-setup";
 import { Brand, Modal, responseIcons } from "./pulse-shared";
+import { ThemePreview, type PreviewTheme } from "./theme-preview";
 export function TeacherDashboard() {
+  const [theme, setTheme] = useState<PreviewTheme>("classic");
   const { data: auth } = lovable.auth.useSession();
   const router = useRouter();
   const qc = useQueryClient();
@@ -167,7 +169,7 @@ export function TeacherDashboard() {
     : 0;
   const name = auth?.user.name ?? auth?.user.email ?? "Teacher";
   return (
-    <div className="app-layout">
+    <div className="app-layout" data-theme={theme}>
       <aside className="sidebar">
         <div>
           <Brand />
@@ -283,6 +285,7 @@ export function TeacherDashboard() {
           </div>
         </header>
         <main className="dashboard">
+          <ThemePreview theme={theme} onChange={setTheme} />
           <div className="page-heading">
             <div>
               <h1>{view === "dashboard" ? "Live dashboard" : "Session reports"}</h1>
@@ -790,7 +793,10 @@ export function TeacherDashboard() {
             <Button variant="ghost" onClick={() => setModal(null)}>
               Keep teaching
             </Button>
-            <Button variant="destructive" disabled={busy} onClick={() => action("end", "Period summary saved.")}
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={() => action("end", "Period summary saved.")}
             >
               <Square />
               {busy ? "Saving…" : "End period & save summary"}

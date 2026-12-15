@@ -1,4 +1,5 @@
 # CLASS PULSE
+- [x] Add and verify four homepage color previews without changing classroom behavior
 - [ ] Replace student joining with registered hardware and secure physical submissions
 - [ ] Remove student screens and codes; preserve teacher controls
 - [x] Saved period reports and PDF downloads
