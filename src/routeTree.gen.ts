@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth.$'
 import { Route as ApiPublicHardwareRouteImport } from './routes/api/public/hardware'
+import { Route as ApiPublicHardwareStateRouteImport } from './routes/api/public/hardware-state'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,51 @@ const ApiPublicHardwareRoute = ApiPublicHardwareRouteImport.update({
   path: '/api/public/hardware',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHardwareStateRoute = ApiPublicHardwareStateRouteImport.update({
+  id: '/api/public/hardware-state',
+  path: '/api/public/hardware-state',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/public/hardware': typeof ApiPublicHardwareRoute
+  '/api/public/hardware-state': typeof ApiPublicHardwareStateRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/public/hardware': typeof ApiPublicHardwareRoute
+  '/api/public/hardware-state': typeof ApiPublicHardwareStateRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/public/hardware': typeof ApiPublicHardwareRoute
+  '/api/public/hardware-state': typeof ApiPublicHardwareStateRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/auth/$' | '/api/public/hardware'
+  fullPaths:
+    '/' | '/api/auth/$' | '/api/public/hardware' | '/api/public/hardware-state'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/auth/$' | '/api/public/hardware'
-  id: '__root__' | '/' | '/api/auth/$' | '/api/public/hardware'
+  to:
+    '/' | '/api/auth/$' | '/api/public/hardware' | '/api/public/hardware-state'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/auth/$'
+    | '/api/public/hardware'
+    | '/api/public/hardware-state'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPublicHardwareRoute: typeof ApiPublicHardwareRoute
+  ApiPublicHardwareStateRoute: typeof ApiPublicHardwareStateRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +99,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHardwareRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hardware-state': {
+      id: '/api/public/hardware-state'
+      path: '/api/public/hardware-state'
+      fullPath: '/api/public/hardware-state'
+      preLoaderRoute: typeof ApiPublicHardwareStateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +113,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiPublicHardwareRoute: ApiPublicHardwareRoute,
+  ApiPublicHardwareStateRoute: ApiPublicHardwareStateRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

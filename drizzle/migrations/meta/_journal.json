@@ -43,6 +43,13 @@
       "when": 1797255209156,
       "tag": "0005_understanding_rounds",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797389123913,
+      "tag": "0006_device_state_and_single_answer",
+      "breakpoints": true
     }
   ]
 }

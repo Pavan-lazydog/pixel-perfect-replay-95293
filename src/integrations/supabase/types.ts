@@ -387,6 +387,10 @@ export type Database = {
         Args: { p_action: string; p_payload?: Json; p_session: string }
         Returns: undefined
       }
+      cp_device_state: {
+        Args: { p_hash: string; p_identifier: string }
+        Returns: Json
+      }
       cp_hardware_press: {
         Args: {
           p_choice: number

@@ -53,6 +53,11 @@ export function roundPhase(round: Pick<Round, "closes_at"> | undefined, now: num
   if (now < closes + ROUND_DISPLAY_MS) return "showing" as const;
   return "hidden" as const;
 }
+/** Whole seconds until a closed round's report clears from the live view; 0 once cleared or while voting. */
+export function reportClearsIn(round: Pick<Round, "closes_at"> | undefined, now: number) {
+  if (roundPhase(round, now) !== "showing" || !round) return 0;
+  return Math.ceil((new Date(round.closes_at).getTime() + ROUND_DISPLAY_MS - now) / 1000);
+}
 export function percentage(value: number, total: number) {
   return total > 0 ? Math.round((value / total) * 100) : 0;
 }

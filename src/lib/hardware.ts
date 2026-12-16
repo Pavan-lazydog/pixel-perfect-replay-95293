@@ -1,7 +1,8 @@
 import { z } from "zod";
+export const deviceIdSchema = z.string().regex(/^[A-Za-z0-9_-]{3,64}$/);
 export const hardwarePressSchema = z
   .object({
-    device_id: z.string().regex(/^[A-Za-z0-9_-]{3,64}$/),
+    device_id: deviceIdSchema,
     event_id: z.string().uuid(),
     colour: z.enum(["red", "yellow", "green", "blue"]),
   })

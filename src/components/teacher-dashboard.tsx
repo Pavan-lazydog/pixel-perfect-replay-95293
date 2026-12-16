@@ -35,6 +35,8 @@ import {
   percentage,
   unanswered,
   roundPhase,
+  reportClearsIn,
+  ROUND_DISPLAY_MS,
   type Report,
   type Question,
 } from "@/lib/class-pulse";
@@ -61,6 +63,7 @@ export function TeacherDashboard() {
   const [busy, setBusy] = useState(false);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [dismissed, setDismissed] = useState<{ id: string; at: number } | null>(null);
   const query = useQuery({
     queryKey: ["dashboard", auth?.user.id ?? "signed-out"],
     queryFn: () => get(),
@@ -73,7 +76,16 @@ export function TeacherDashboard() {
   const reports = query.data?.reports ?? [];
   const rounds = query.data?.rounds ?? [];
   const round = rounds.at(-1);
-  const phase = roundPhase(round, now);
+  const wasDismissed = !!round?.id && dismissed?.id === round.id;
+  const timedPhase = roundPhase(round, now);
+  const phase = wasDismissed && timedPhase === "showing" ? "hidden" : timedPhase;
+  const clearsIn = phase === "showing" ? reportClearsIn(round, now) : 0;
+  const clearedAt = round
+    ? wasDismissed && dismissed
+      ? dismissed.at
+      : new Date(round.closes_at).getTime() + ROUND_DISPLAY_MS
+    : 0;
+  const justCleared = !!round && phase === "hidden" && now >= clearedAt && now < clearedAt + 6000;
   const completedRounds = rounds.filter((r) => new Date(r.closes_at).getTime() <= now).length;
   const counts = phase === "hidden" ? [0, 0, 0, 0] : (round?.feedback ?? [0, 0, 0, 0]);
   const total = counts.reduce((a, b) => a + b, 0);
@@ -333,6 +345,7 @@ export function TeacherDashboard() {
                 </div>
                 <div className="session-actions">
                   <Button
+                    className="signal-start"
                     disabled={busy || !!current || (!!auth && query.isPending)}
                     onClick={() =>
                       auth ? setModal("start") : toast.info("Sign in to start your class.")
@@ -343,6 +356,7 @@ export function TeacherDashboard() {
                   </Button>
                   <Button
                     variant="outline"
+                    className="signal-end"
                     disabled={!current || busy}
                     onClick={() => setModal("end")}
                   >
@@ -475,6 +489,40 @@ export function TeacherDashboard() {
                       </>
                     ) : (
                       <>
+                        {phase === "showing" && (
+                          <div className="round-countdown" role="status">
+                            <div className="round-countdown-row">
+                              <span className="countdown-text">
+                                Round {round?.position} report on screen · clearing in{" "}
+                                <strong>{clearsIn}s</strong>
+                              </span>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  round?.id && setDismissed({ id: round.id, at: Date.now() })
+                                }
+                              >
+                                Dismiss now
+                              </Button>
+                            </div>
+                            <div className="countdown-track">
+                              <div
+                                className="countdown-fill"
+                                style={{
+                                  width: `${(clearsIn / (ROUND_DISPLAY_MS / 1000)) * 100}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                        {justCleared && (
+                          <div className="round-kept" role="status">
+                            <Check size={16} />
+                            Round {round?.position} kept for this period · board cleared and ready
+                            for the next check
+                          </div>
+                        )}
                         <div className="feedback-grid">
                           {feedbackLabels.map((label, i) => {
                             const Icon = responseIcons[i] ?? Activity;
@@ -544,6 +592,7 @@ export function TeacherDashboard() {
                         </div>
                         <div className="flex flex-wrap gap-3 items-center mt-5">
                           <Button
+                            className={`signal-round ${justCleared ? "ready-pulse" : ""}`}
                             disabled={busy || !current || phase === "open"}
                             onClick={() => action("round")}
                           >
@@ -563,7 +612,7 @@ export function TeacherDashboard() {
                           {phase === "open"
                             ? "Voting is open on the physical units."
                             : phase === "showing"
-                              ? "Voting closed. This round's report clears from view in 30 seconds."
+                              ? "Voting closed. The report stays in this period's summary after it clears from view."
                               : current
                                 ? "Press UNDERSTOOD? to start a 10-second feedback round."
                                 : "Start a class to collect understanding feedback."}
@@ -796,6 +845,7 @@ export function TeacherDashboard() {
             </Button>
             <Button
               variant="destructive"
+              className="signal-end"
               disabled={busy}
               onClick={() => action("end", "Period summary saved.")}
             >
@@ -809,9 +859,9 @@ export function TeacherDashboard() {
         <Modal title="Privacy & classroom feedback" onClose={() => setModal(null)}>
           <p className="info-box mt-4">
             Students use physical four-button units only. No student website or joining is required.
-            Understanding feedback may be submitted more than once. Quiz answers can change only
-            while answering is open. Reports contain classroom totals, never individual student
-            histories.
+            Each unit gives one response per 10-second feedback round and one answer per quiz
+            question; the first press is final. Reports contain classroom totals, never individual
+            student histories.
           </p>
         </Modal>
       )}

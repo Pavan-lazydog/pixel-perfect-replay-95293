@@ -35,6 +35,7 @@ export const Route = createFileRoute("/api/public/hardware")({
             "No active hardware class",
             "Device not assigned to this class",
             "Answering is closed",
+            "Already answered",
             "Event conflict",
           ];
           const message = known.find((m) => error.message.includes(m));

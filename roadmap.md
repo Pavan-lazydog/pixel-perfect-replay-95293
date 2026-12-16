@@ -6,3 +6,6 @@
 - [x] Saved period reports and PDF downloads
 - [ ] Verify hardware API, device counters and quiz locks without claiming connected hardware
 - [ ] Verify hosted sign-up completion, sign-out callback and Manage account on the published URL — localhost callbacks are rejected by the hosted account service.
+- [ ] Verify one-answer lock and the eight unit status states through the real endpoints before firmware
+- [ ] Theme fixes (colored class buttons, true palette previews, Compiler Dark) and 30-second report countdown
+- [ ] ESP32 firmware sketch matching the verified endpoints (hardware test still pending)
