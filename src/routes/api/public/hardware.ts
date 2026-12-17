@@ -28,12 +28,22 @@ export const Route = createFileRoute("/api/public/hardware")({
           p_hash: hash,
           p_event: parsed.data.event_id,
           p_choice: colourChoice(parsed.data.colour),
+          p_session: parsed.data.session_id,
+          // The database function treats an empty target as SQL NULL; exactly one of the two is set.
+          p_round: parsed.data.round_id as string,
+          p_question: parsed.data.question_id as string,
         });
         if (error) {
+          const malformed = ["Invalid target", "Invalid colour"].find((m) =>
+            error.message.includes(m),
+          );
+          if (malformed) return response({ error: "Invalid device event" }, 400);
           const known = [
             "Invalid device credentials",
+            "Session mismatch",
             "No active hardware class",
             "Device not assigned to this class",
+            "Stale target",
             "Answering is closed",
             "Already answered",
             "Event conflict",

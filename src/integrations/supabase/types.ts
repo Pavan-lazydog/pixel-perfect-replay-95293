@@ -97,6 +97,8 @@ export type Database = {
           created_at: string
           device_id: string
           id: string
+          question_id: string | null
+          round_id: string | null
           session_id: string
         }
         ComputedFields: never
@@ -105,6 +107,8 @@ export type Database = {
           created_at?: string
           device_id: string
           id: string
+          question_id?: string | null
+          round_id?: string | null
           session_id: string
         }
         Update: {
@@ -112,6 +116,8 @@ export type Database = {
           created_at?: string
           device_id?: string
           id?: string
+          question_id?: string | null
+          round_id?: string | null
           session_id?: string
         }
         Relationships: [
@@ -120,6 +126,13 @@ export type Database = {
             columns: ["device_id"]
             isOneToOne: false
             referencedRelation: "hardware_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hardware_events_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "quiz_questions"
             referencedColumns: ["id"]
           },
           {
@@ -175,6 +188,7 @@ export type Database = {
           options: string[]
           position: number
           question: string
+          revealed_at: string | null
           session_id: string
           state: string
         }
@@ -186,6 +200,7 @@ export type Database = {
           options: string[]
           position: number
           question: string
+          revealed_at?: string | null
           session_id: string
           state?: string
         }
@@ -196,6 +211,7 @@ export type Database = {
           options?: string[]
           position?: number
           question?: string
+          revealed_at?: string | null
           session_id?: string
           state?: string
         }
@@ -397,6 +413,9 @@ export type Database = {
           p_event: string
           p_hash: string
           p_identifier: string
+          p_question: string
+          p_round: string
+          p_session: string
         }
         Returns: Json
       }

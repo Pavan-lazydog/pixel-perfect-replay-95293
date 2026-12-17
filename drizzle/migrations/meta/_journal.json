@@ -50,6 +50,13 @@
       "when": 1797389123913,
       "tag": "0006_device_state_and_single_answer",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797487576659,
+      "tag": "0007_immutable_press_targets",
+      "breakpoints": true
     }
   ]
 }
