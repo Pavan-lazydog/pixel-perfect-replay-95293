@@ -14,6 +14,7 @@ import {
   Play,
   Square,
   ChevronRight,
+  ChevronDown,
   Download,
   LogOut,
   Settings2,
@@ -39,6 +40,7 @@ import {
   ROUND_DISPLAY_MS,
   type Report,
   type Question,
+  type Round,
 } from "@/lib/class-pulse";
 import { downloadReport } from "@/lib/report-pdf";
 import { HardwareSetup } from "./hardware-setup";
@@ -64,6 +66,7 @@ export function TeacherDashboard() {
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [now, setNow] = useState(Date.now());
   const [dismissed, setDismissed] = useState<{ id: string; at: number } | null>(null);
+  const [showRounds, setShowRounds] = useState(false);
   const query = useQuery({
     queryKey: ["dashboard", auth?.user.id ?? "signed-out"],
     queryFn: () => get(),
@@ -86,7 +89,8 @@ export function TeacherDashboard() {
       : new Date(round.closes_at).getTime() + ROUND_DISPLAY_MS
     : 0;
   const justCleared = !!round && phase === "hidden" && now >= clearedAt && now < clearedAt + 6000;
-  const completedRounds = rounds.filter((r) => new Date(r.closes_at).getTime() <= now).length;
+  const pastRounds = rounds.filter((r) => new Date(r.closes_at).getTime() <= now).reverse();
+  const completedRounds = pastRounds.length;
   const counts = phase === "hidden" ? [0, 0, 0, 0] : (round?.feedback ?? [0, 0, 0, 0]);
   const total = counts.reduce((a, b) => a + b, 0);
   const secondsLeft = round
@@ -249,6 +253,16 @@ export function TeacherDashboard() {
                   <Settings2 />
                 </Button>
                 <ThemePreview theme={theme} onChange={setTheme} />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="mobile-only"
+                  title="Help & information"
+                  aria-label="Help & information"
+                  onClick={() => setModal("help")}
+                >
+                  <CircleHelp />
+                </Button>
                 <div className="avatar">{name.slice(0, 1).toUpperCase()}</div>
                 <span className="account-name text-xs">{name}</span>
                 <Button
@@ -590,7 +604,7 @@ export function TeacherDashboard() {
                             ))}
                           </div>
                         </div>
-                        <div className="flex flex-wrap gap-3 items-center mt-5">
+                        <div className="round-actions">
                           <Button
                             className={`signal-round ${justCleared ? "ready-pulse" : ""}`}
                             disabled={busy || !current || phase === "open"}
@@ -617,6 +631,29 @@ export function TeacherDashboard() {
                                 ? "Press UNDERSTOOD? to start a 10-second feedback round."
                                 : "Start a class to collect understanding feedback."}
                         </div>
+                        {pastRounds.length > 0 && (
+                          <div className="round-history">
+                            <button
+                              type="button"
+                              className="round-history-toggle"
+                              aria-expanded={showRounds}
+                              onClick={() => setShowRounds((v) => !v)}
+                            >
+                              <span>
+                                Rounds this period
+                                <span className="round-history-count">{pastRounds.length}</span>
+                              </span>
+                              <ChevronDown size={16} className={showRounds ? "rotate-180" : ""} />
+                            </button>
+                            {showRounds && (
+                              <div className="round-history-list">
+                                {pastRounds.map((r) => (
+                                  <RoundRow key={r.id ?? r.position} round={r} />
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </>
                     )}
                   </div>
@@ -888,17 +925,14 @@ export function TeacherDashboard() {
               </span>
             </div>
           ))}
-          {(selectedReport.report.rounds ?? []).map((r) => (
-            <div key={r.position} className="session-detail">
-              <span>
-                Round {r.position} · {new Date(r.started_at).toLocaleTimeString()}
-              </span>
-              <span>
-                {feedbackLabels.map((l, i) => `${r.feedback[i] ?? 0}`).join(" / ")} ·{" "}
-                {r.participated} units
-              </span>
+          {(selectedReport.report.rounds ?? []).length > 0 && (
+            <div className="round-history-list mt-4">
+              <div className="eyebrow">FEEDBACK ROUNDS</div>
+              {(selectedReport.report.rounds ?? []).map((r) => (
+                <RoundRow key={r.position} round={r} />
+              ))}
             </div>
-          ))}
+          )}
           {selectedReport.report.questions.map((q) => (
             <div key={q.id} className="mt-5">
               <QuizView
@@ -913,6 +947,45 @@ export function TeacherDashboard() {
           </Button>
         </Modal>
       )}
+    </div>
+  );
+}
+function RoundRow({ round }: { round: Round }) {
+  const feedback = round.feedback ?? [];
+  const total = feedback.reduce((a, b) => a + b, 0);
+  return (
+    <div className="round-row">
+      <div className="round-row-head">
+        <strong>Round {round.position}</strong>
+        <span>
+          {new Date(round.started_at).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}{" "}
+          · {round.participated} unit{round.participated === 1 ? "" : "s"} responded
+        </span>
+      </div>
+      <div
+        className="round-bar"
+        role="img"
+        aria-label={feedbackLabels.map((l, i) => `${l}: ${feedback[i] ?? 0}`).join(", ")}
+      >
+        {feedback.map((n, i) =>
+          n > 0 ? (
+            <span key={i} className={`response-${responseColors[i]}`} style={{ flexGrow: n }} />
+          ) : null,
+        )}
+      </div>
+      <div className="round-counts">
+        {feedbackLabels.map((label, i) => (
+          <span key={label} className={`response-${responseColors[i]}`}>
+            <i className="legend-dot" />
+            {label}
+            <b>{feedback[i] ?? 0}</b>
+          </span>
+        ))}
+      </div>
+      {total === 0 && <div className="round-empty">No unit responded in this round.</div>}
     </div>
   );
 }
